@@ -1,0 +1,12 @@
+{
+  "name": "compressor",
+  "owner": { "name": "Compressor" },
+  "metadata": { "description": "Compress, convert and resize files with Compressor from Claude Code" },
+  "plugins": [
+    {
+      "name": "compressor",
+      "source": "./plugin",
+      "description": "Compress, convert and resize images, video, audio and documents with Compressor"
+    }
+  ]
+}

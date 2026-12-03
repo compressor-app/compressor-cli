@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "compressor": {
+      "command": "npx",
+      "args": ["-y", "cmpsr", "mcp"]
+    }
+  }
+}

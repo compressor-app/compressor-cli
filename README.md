@@ -154,6 +154,17 @@ The assistant uses the account you are logged in to with `cmpsr login`. Where a 
 | `get_job` | Follow a job that was queued for a large file, and save its result. |
 | `get_account` | See which account is connected and what is left of the quota. |
 
+### Claude Code plugin and skill
+
+For Claude Code there is also a plugin that adds the MCP server together with a skill, which teaches Claude how to use Compressor well: safe defaults, working towards a size limit, large videos.
+
+```
+/plugin marketplace add compressor-app/compressor-cli
+/plugin install compressor@compressor
+```
+
+The skill alone is in [`plugin/skills/compress`](plugin/skills/compress/SKILL.md). It also works without the MCP server, by running `cmpsr` in a shell, and can be uploaded to the Claude apps as a skill.
+
 The server runs on your computer and works with your local files. Files are uploaded to Compressor for processing, and each one counts against your quota like any other job. Originals are kept unless you ask the assistant to replace them.
 
 ## Project defaults and presets

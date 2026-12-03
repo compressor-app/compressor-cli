@@ -17,5 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cmpsr watch`, `jobs`, `status`, `doctor`, `config`, `init`, `webhooks verify`, `open` and `completion`.
 - `cmpsr mcp`: a Model Context Protocol server, so AI assistants can compress, convert and resize files with the
   account you are logged in to. `cmpsr mcp setup` shows how to add it to Claude, Cursor, VS Code, Windsurf and Codex.
+- A Claude Code plugin (`/plugin marketplace add compressor-app/compressor-cli`) with the MCP server and a skill.
 - Project defaults and presets in `.cmpsrrc.json`.
 - `--json` output, plain output without a terminal, and distinct exit codes for scripts.

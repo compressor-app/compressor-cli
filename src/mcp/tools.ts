@@ -179,7 +179,7 @@ const compressSchema = {
         exclude: { type: "array", items: { type: "string" }, description: "Leave out files that match these globs." },
         kinds: { type: "array", items: { type: "string", enum: ["image", "video", "audio", "document"] }, description: "Only these kinds of files from a folder." },
         async: { type: "boolean", description: "Queue the jobs and return their IDs at once, without waiting or saving. Use for large videos, then call get_job." },
-        options: { type: "object", description: "Advanced: options of the Compressor API as they appear in its documentation, such as {\"image\": {\"output\": {\"quality\": 60}}}. They win over the fields above.", additionalProperties: true },
+        options: { type: "object", description: "Advanced: options of the Compressor API as they appear in its documentation, such as {\"image\": {\"resize\": {\"mode\": \"cover\"}}}. Use only names from the documentation at https://compressor.app/llms.txt. They win over the fields above.", additionalProperties: true },
         dry_run: { type: "boolean", description: "List what would be processed and where results would go, without sending anything or using quota." },
         profile: { type: "string", description: "A saved login other than the default one, when the user names it." }
     },
