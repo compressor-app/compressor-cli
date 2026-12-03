@@ -13,7 +13,7 @@ import { UsageError } from "./args";
 
 export const DEFAULT_API_URL = "https://api.compressor.app";
 export const DEFAULT_APP_URL = "https://app.compressor.app";
-export const DOCS_URL = "https://compressor.app/docs/api/getting-started";
+export const DOCS_URL = "https://compressor.app/docs/api/cli";
 
 export interface Profile {
     /** Where the key is kept. */

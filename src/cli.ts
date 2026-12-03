@@ -266,7 +266,7 @@ export function mainHelp(): string {
         ]),
         "",
         c.dim("Run cmpsr <command> --help for the options of a command."),
-        c.dim("Docs: https://compressor.app/docs/api/getting-started")
+        c.dim("Docs: https://compressor.app/docs/api/cli")
     );
 
     return lines.join("\n");
