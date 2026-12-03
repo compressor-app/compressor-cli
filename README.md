@@ -41,7 +41,7 @@ cmpsr login
 
 Other ways to authenticate:
 
-| | |
+| Command | When to use it |
 |---|---|
 | `COMPRESSOR_API_KEY=… cmpsr photo.jpg` | For CI. The variable wins over a saved login. |
 | `cmpsr login --api-key <key>` | Save a key you already have. |
@@ -77,7 +77,7 @@ Originals are never touched unless you pass `--in-place` (add `--backup` to keep
 
 ### What to do with the files
 
-| Option | |
+| Option | What it does |
 |---|---|
 | `-l, --level <medium\|high\|ultra>` | How hard to compress. `high` is the default. |
 | `-f, --format <format>` | Convert to `jpeg`, `png`, `webp`, `avif`, `mp4`, `webm`, `mp3`, `opus` or `pdf`. Repeat it for a folder of mixed files: `-f webp -f mp4`. |
@@ -95,7 +95,7 @@ One set of flags covers every kind of file. Each flag is sent only to the kinds 
 
 A folder contributes the files the API handles (images, video, audio, documents). Hidden files, `node_modules` and results of earlier runs are left out.
 
-| Option | |
+| Option | What it does |
 |---|---|
 | `-r, --recursive` | Go into subfolders. |
 | `--include <glob>`, `--exclude <glob>` | Such as `"*.png"` or `"drafts/**"`. |
@@ -149,7 +149,7 @@ Flags you type win over a preset, and a preset wins over the defaults.
 - Without a terminal (a pipe, a CI log) there are no spinners, only one line per file. `--no-progress`, `--no-color` and `NO_COLOR` do the same by hand; `-q` prints errors only.
 - Every job is sent with an idempotency key, so a retry after a network error never runs or bills a job twice.
 
-| Exit code | |
+| Exit code | Meaning |
 |---|---|
 | `0` | Everything succeeded. |
 | `1` | At least one file failed. |
@@ -166,7 +166,7 @@ Flags you type win over a preset, and a preset wins over the defaults.
 
 ## Everything else
 
-| Command | |
+| Command | What it does |
 |---|---|
 | `cmpsr account` | Who you are logged in as, your key and your quota. Also `cmpsr whoami`. |
 | `cmpsr status` | Whether the API can be reached. |
@@ -180,7 +180,7 @@ Flags you type win over a preset, and a preset wins over the defaults.
 
 ## Environment variables
 
-| Variable | |
+| Variable | What it does |
 |---|---|
 | `COMPRESSOR_API_KEY` | API key. Wins over a saved login. |
 | `COMPRESSOR_WEBHOOK_SECRET` | Default for `cmpsr webhooks verify --secret`. |
