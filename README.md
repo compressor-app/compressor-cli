@@ -1,0 +1,213 @@
+# cmpsr
+
+The command line for [Compressor](https://compressor.app). Compress, convert and resize images, video, audio and documents from your terminal.
+
+[Documentation](https://compressor.app/docs/api/getting-started) · [SDKs](https://compressor.app/docs/api/sdks) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
+
+> **Status:** 0.1.0, a pre-release. It is not on npm yet; see [Install](#install) for how to run it from this repository.
+
+```
+$ cmpsr images/ -r --format webp
+
+✔ images/hero.png        2.41 MB → 312 kB   -87.1%  → images/hero.webp
+✔ images/team/anna.jpg   1.12 MB → 148 kB   -86.8%  → images/team/anna.webp
+– images/logo.svg        4.20 kB  already optimized
+✔ images/team/ben.jpg    980 kB  → 131 kB   -86.6%  → images/team/ben.webp
+
+4 files  ·  4.52 MB → 595 kB  ·  saved 3.92 MB (86.8%)  ·  3.4s
+```
+
+## Install
+
+Node.js 20 or newer is needed.
+
+```bash
+npm install -g cmpsr
+```
+
+Until the package is published, run it from a checkout:
+
+```bash
+git clone https://github.com/compressor-app/compressor-cli && cd compressor-cli && npm ci && npm run build && npm link
+```
+
+## Log in
+
+```bash
+cmpsr login
+```
+
+`cmpsr` shows a one-time code, copies it to your clipboard and opens the dashboard. Paste the code, confirm, and you are connected. An API key named after your computer is created for you and kept in the macOS Keychain or the Linux keyring (a file readable only by you when neither is available). `cmpsr logout` deletes the key again.
+
+Other ways to authenticate:
+
+| | |
+|---|---|
+| `COMPRESSOR_API_KEY=… cmpsr photo.jpg` | For CI. The variable wins over a saved login. |
+| `cmpsr login --api-key <key>` | Save a key you already have. |
+| `echo "$KEY" \| cmpsr login --with-key` | The same, without the key appearing in your shell history. |
+| `cmpsr login --profile work` | Keep several logins; use one with `--profile work` or `CMPSR_PROFILE`. |
+
+## Compress
+
+```bash
+cmpsr photo.jpg                          # writes photo.min.jpg
+cmpsr *.png --format webp                # convert: a.png becomes a.webp
+cmpsr images/ -r --in-place              # a folder and its subfolders, replacing originals
+cmpsr images/ -r -d dist/images          # into another folder, same structure
+cmpsr clip.mov -f mp4 --codec av1 -l ultra
+cmpsr hero.png --resize 1600x900 --mode cover --gravity top
+cmpsr https://example.com/big.png -o small.png
+cat in.pdf | cmpsr --filename in.pdf > out.pdf
+```
+
+Originals are never touched unless you pass `--in-place` (add `--backup` to keep each one as `<name>.orig`). A result that is not smaller than its source is not saved, unless you asked for a conversion or resize, or pass `--keep-larger`.
+
+### Where results go
+
+| Option | Result |
+|---|---|
+| *(default)* | Next to the source, as `<name>.min.<ext>`. Change the suffix with `--suffix`. |
+| `-o, --output <path>` | Exactly this file, or this folder when there are several inputs. `-o -` is standard output. |
+| `-d, --out-dir <dir>` | This folder, keeping the structure of the inputs. |
+| `-i, --in-place` | Replaces each source. A converted file takes the new extension. |
+| `--stdout` | Standard output, for one input. |
+| `--no-download` | Nothing is saved; the download URL is printed. |
+| `-n, --skip-existing` | Skips inputs whose result is already there, before anything is uploaded. |
+
+### What to do with the files
+
+| Option | |
+|---|---|
+| `-l, --level <medium\|high\|ultra>` | How hard to compress. `high` is the default. |
+| `-f, --format <format>` | Convert to `jpeg`, `png`, `webp`, `avif`, `mp4`, `webm`, `mp3`, `opus` or `pdf`. Repeat it for a folder of mixed files: `-f webp -f mp4`. |
+| `--codec <h264\|av1\|vp8\|vp9>` | Video codec. |
+| `--resize <WxH>`, `-w`, `-H` | Resize images and video. `1600x` sets only the width. |
+| `--mode`, `--gravity`, `--background`, `--upscale` | How the frame is filled. |
+| `--store <id> --store-bucket <name> …` | Write the result to your own storage through a storage connector. |
+| `--async`, `--webhook <url>` | Queue the job and return at once. See [jobs](#jobs). |
+| `--set image.resize.mode=cover` | Set any option of the [API](https://compressor.app/docs/api/getting-started) by its path. |
+| `--options '{"image":{…}}'` or `--options @file.json` | Pass the API options as JSON. |
+
+One set of flags covers every kind of file. Each flag is sent only to the kinds it applies to, so `cmpsr media/ -r -f webp -f mp4 --width 1280` converts the images to WebP and the videos to MP4 in one run.
+
+### Which files
+
+A folder contributes the files the API handles (images, video, audio, documents). Hidden files, `node_modules` and results of earlier runs are left out.
+
+| Option | |
+|---|---|
+| `-r, --recursive` | Go into subfolders. |
+| `--include <glob>`, `--exclude <glob>` | Such as `"*.png"` or `"drafts/**"`. |
+| `-t, --type <kind>` | Only `image`, `video`, `audio` or `document`. |
+| `-a, --all`, `--hidden` | Take every file; include dotfiles. |
+| `-c, --concurrency <n>` | Files in flight at once. The default is 4. |
+| `--dry-run` | Show what would happen without sending anything. |
+| `--fail-fast` | Stop at the first failure. |
+
+## Watch a folder
+
+```bash
+cmpsr watch uploads/ -d optimized/
+```
+
+Compresses every file that appears in the folder, with the same options as `compress`. Stops with Ctrl+C.
+
+## Jobs
+
+```bash
+cmpsr video.mov --async          # ● video.mov  queued  7f3c…
+cmpsr jobs get 7f3c…             # status, sizes, download URL
+cmpsr jobs wait 7f3c… -o out.mp4 # wait for it and save the result
+cmpsr jobs download 7f3c…
+```
+
+## Project defaults and presets
+
+`cmpsr init` creates a `.cmpsrrc.json`. `defaults` apply to every run inside the project; a preset is a named bundle of flags.
+
+```json
+{
+  "defaults": { "level": "high" },
+  "presets": {
+    "web": { "format": ["webp", "mp4"], "width": 1920 },
+    "thumbnail": { "format": ["webp"], "resize": "400x400", "mode": "cover" }
+  }
+}
+```
+
+```bash
+cmpsr images/ -r --preset web
+```
+
+Flags you type win over a preset, and a preset wins over the defaults.
+
+## Scripts and CI
+
+- `--json` prints one JSON document on standard output: a `results` array and a `summary`.
+- Results go to standard output; progress, notes and errors go to standard error.
+- Without a terminal (a pipe, a CI log) there are no spinners, only one line per file. `--no-progress`, `--no-color` and `NO_COLOR` do the same by hand; `-q` prints errors only.
+- Every job is sent with an idempotency key, so a retry after a network error never runs or bills a job twice.
+
+| Exit code | |
+|---|---|
+| `0` | Everything succeeded. |
+| `1` | At least one file failed. |
+| `2` | The command was used incorrectly. |
+| `3` | Not logged in, or the API key was rejected. |
+| `130` | Interrupted. |
+
+```yaml
+# GitHub Actions
+- run: npx cmpsr public/images -r --in-place
+  env:
+    COMPRESSOR_API_KEY: ${{ secrets.COMPRESSOR_API_KEY }}
+```
+
+## Everything else
+
+| Command | |
+|---|---|
+| `cmpsr account` | Who you are logged in as, your key and your quota. Also `cmpsr whoami`. |
+| `cmpsr status` | Whether the API can be reached. |
+| `cmpsr doctor` | Checks your login, connection and quota. |
+| `cmpsr config` | Settings: `concurrency`, `suffix`, `level`, `out-dir`, `color`, `progress`. |
+| `cmpsr webhooks verify` | Checks a `Compressor-Signature` header against a payload and your signing secret. |
+| `cmpsr open [keys\|docs\|billing…]` | Opens the dashboard or the docs. |
+| `cmpsr completion <bash\|zsh\|fish>` | Shell completion: `eval "$(cmpsr completion zsh)"`. |
+
+`cmpsr <command> --help` lists every option.
+
+## Environment variables
+
+| Variable | |
+|---|---|
+| `COMPRESSOR_API_KEY` | API key. Wins over a saved login. |
+| `COMPRESSOR_WEBHOOK_SECRET` | Default for `cmpsr webhooks verify --secret`. |
+| `CMPSR_PROFILE` | The saved login to use. |
+| `CMPSR_CONFIG_DIR` | Where settings are kept. Default `~/.config/cmpsr`. |
+| `CMPSR_NO_KEYCHAIN` | Keep keys in a file instead of the system keychain. |
+| `NO_COLOR`, `FORCE_COLOR` | Turn colour off or on. |
+
+## Other ways to use Compressor
+
+[Node.js](https://github.com/compressor-app/compressor-node) · [Python](https://github.com/compressor-app/compressor-python) · [PHP](https://github.com/compressor-app/compressor-php) · [HTTP API](https://compressor.app/docs/api/getting-started)
+
+## Support
+
+Questions and bug reports are welcome in this repository's issues, or through the [Help Center](https://compressor.app/help). When reporting a failed request, include the request ID that `cmpsr` prints under the error.
+
+## Development
+
+```bash
+npm ci
+npm run build   # dist/cli.js
+npm test        # builds are tested end to end: build first
+npm run lint && npm run typecheck
+```
+
+The CLI has no runtime dependencies.
+
+## License
+
+MIT

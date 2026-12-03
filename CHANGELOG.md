@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] - Unreleased
+
+### Added
+
+- `cmpsr compress` (also plain `cmpsr <files>`): files, folders, URLs and standard input; conversion, resizing,
+  storage connectors, asynchronous jobs and webhooks; results next to the source, in place, in another folder or
+  on standard output.
+- `cmpsr login` with a one-time code confirmed in the browser, `logout`, `account`, and profiles for several logins.
+  Keys are kept in the macOS Keychain or the Linux keyring, with a private file as the fallback.
+- `cmpsr watch`, `jobs`, `status`, `doctor`, `config`, `init`, `webhooks verify`, `open` and `completion`.
+- Project defaults and presets in `.cmpsrrc.json`.
+- `--json` output, plain output without a terminal, and distinct exit codes for scripts.

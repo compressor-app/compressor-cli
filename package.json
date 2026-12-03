@@ -1,0 +1,43 @@
+{
+  "name": "cmpsr",
+  "version": "0.1.0",
+  "description": "The command line for Compressor: compress and convert images, video, audio and documents from your terminal",
+  "keywords": ["compressor", "compression", "cli", "image", "video", "audio", "pdf", "optimize", "webp", "avif"],
+  "author": "Compressor",
+  "license": "MIT",
+  "homepage": "https://compressor.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/compressor-app/compressor-cli"
+  },
+  "bugs": {
+    "url": "https://github.com/compressor-app/compressor-cli/issues"
+  },
+  "type": "module",
+  "bin": {
+    "cmpsr": "./dist/cli.js"
+  },
+  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "prepublishOnly": "npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "eslint": "^9.39.5",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^3.2.7"
+  }
+}
