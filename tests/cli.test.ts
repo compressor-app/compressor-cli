@@ -7,6 +7,8 @@ import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const CLI = resolve(__dirname, "../dist/cli.js");
@@ -428,5 +430,235 @@ describe("other commands", () => {
         expect((await run(["completion", "bash"])).stdout).toContain("complete -o filenames -F _cmpsr cmpsr");
         expect((await run(["completion", "zsh"])).stdout).toContain("#compdef cmpsr");
         expect((await run(["completion", "fish"])).stdout).toContain("complete -c cmpsr");
+    });
+});
+
+// The MCP server, driven by the official client, so that what an assistant
+// sees is checked against the real protocol and not our reading of it.
+describe("mcp", () => {
+    type Called = { isError?: boolean; content: Array<{ type: string; text: string }>; structuredContent?: Record<string, any> }; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+    async function connect(env: Record<string, string> = {}): Promise<Client> {
+        const client = new Client({ name: "cmpsr-tests", version: "1.0.0" });
+
+        await client.connect(
+            new StdioClientTransport({
+                command: process.execPath,
+                args: [CLI, "mcp"],
+                cwd: work,
+                stderr: "pipe",
+                env: {
+                    PATH: process.env.PATH ?? "",
+                    HOME: work,
+                    CMPSR_CONFIG_DIR: join(work, "config-mcp"),
+                    CMPSR_NO_KEYCHAIN: "1",
+                    COMPRESSOR_API_URL: base,
+                    COMPRESSOR_APP_URL: base,
+                    COMPRESSOR_API_KEY: KEY,
+                    ...env
+                }
+            })
+        );
+
+        return client;
+    }
+
+    const call = (client: Client, name: string, args: Record<string, unknown>, onprogress?: (progress: { progress: number; total?: number }) => void): Promise<Called> =>
+        client.callTool({ name, arguments: args }, undefined, onprogress ? { onprogress } : undefined) as Promise<Called>;
+
+    it("introduces itself and lists its tools", async () => {
+        const client = await connect();
+
+        try {
+            expect(client.getServerVersion()).toMatchObject({ name: "compressor", title: "Compressor" });
+            expect(client.getInstructions()).toContain("cmpsr login");
+
+            const { tools } = await client.listTools();
+
+            expect(tools.map((tool) => tool.name)).toEqual(["compress", "get_job", "get_account"]);
+            expect(tools[0]?.inputSchema.required).toEqual(["inputs"]);
+            expect(tools[2]?.annotations?.readOnlyHint).toBe(true);
+
+            for (const tool of tools) {
+                expect(tool.description?.length).toBeGreaterThan(40);
+            }
+        } finally {
+            await client.close();
+        }
+    });
+
+    it("compresses a file and says where the result is", async () => {
+        const dir = folder("mcp-one", { "photo.png": "x".repeat(100) });
+        const client = await connect();
+
+        try {
+            const result = await call(client, "compress", { inputs: [join(dir, "photo.png")] });
+
+            expect(result.isError).toBeFalsy();
+            expect(result.structuredContent?.results[0]).toMatchObject({ status: "completed", path: join(dir, "photo.min.png"), input_size: 100, output_size: 4, saved_percent: 96 });
+            expect(result.structuredContent?.summary).toMatchObject({ total: 1, completed: 1, failed: 0, saved_bytes: 96 });
+            expect(JSON.parse(result.content[0]?.text ?? "")).toEqual(result.structuredContent);
+            expect(readFileSync(join(dir, "photo.min.png"), "utf8")).toBe("tiny");
+            expect(readFileSync(join(dir, "photo.png"), "utf8")).toHaveLength(100);
+        } finally {
+            await client.close();
+        }
+    });
+
+    it("converts a folder into another one and reports progress", async () => {
+        const dir = folder("mcp-many", { "a.png": "a".repeat(50), "sub/b.png": "b".repeat(60), "notes.txt": "skip me" });
+        const steps: number[] = [];
+        const client = await connect();
+
+        try {
+            const result = await call(client, "compress", { inputs: [dir], recursive: true, format: ["webp"], out_dir: join(dir, "out"), width: 800 }, (progress) => steps.push(progress.progress));
+
+            expect(result.structuredContent?.summary).toMatchObject({ total: 2, completed: 2 });
+            expect(existsSync(join(dir, "out", "a.webp"))).toBe(true);
+            expect(existsSync(join(dir, "out", "sub", "b.webp"))).toBe(true);
+            // The last notice races the answer itself, so only the first is certain.
+            expect(steps).toContain(1);
+            expect(result.structuredContent?.notes?.join(" ")).toContain("1 file in the folders was left out");
+
+            const upload = seen.find((request) => request.url === "/v1/upload");
+
+            expect(upload?.body.toString("latin1")).toContain('"format":"webp"');
+            expect(upload?.body.toString("latin1")).toContain('"width":800');
+        } finally {
+            await client.close();
+        }
+    });
+
+    it("reports a failed file without failing the batch, and fails when nothing worked", async () => {
+        const dir = folder("mcp-bad", { "bad.png": "x".repeat(10), "good.png": "x".repeat(10) });
+        const client = await connect();
+
+        try {
+            const mixed = await call(client, "compress", { inputs: [dir] });
+
+            expect(mixed.isError).toBeFalsy();
+            expect(mixed.structuredContent?.summary).toMatchObject({ completed: 1, failed: 1 });
+            expect(mixed.structuredContent?.results.find((entry: { status: string }) => entry.status === "failed").error).toMatchObject({ code: "validation_failed", request_id: "req_422", details: ["image.resize.width: Too big"] });
+
+            const none = await call(client, "compress", { inputs: [join(dir, "bad.png")] });
+
+            expect(none.isError).toBe(true);
+        } finally {
+            await client.close();
+        }
+    });
+
+    it("explains wrong arguments in its own words", async () => {
+        const dir = folder("mcp-args", { "photo.png": "x" });
+        const client = await connect();
+
+        try {
+            const unknown = await call(client, "compress", { inputs: [join(dir, "photo.png")], quality: 5 });
+
+            expect(unknown.isError).toBe(true);
+            expect(unknown.content[0]?.text).toContain("Unknown argument: quality");
+
+            const clash = await call(client, "compress", { inputs: [join(dir, "photo.png")], in_place: true, out_dir: join(dir, "out") });
+
+            expect(clash.isError).toBe(true);
+            expect(clash.content[0]?.text).toContain("in_place");
+            expect(clash.content[0]?.text).not.toContain("--");
+
+            const missing = await call(client, "compress", { inputs: [join(dir, "nope.png")] });
+
+            expect(missing.isError).toBe(true);
+            expect(missing.content[0]?.text).toContain("nope.png");
+            expect(seen.filter((request) => request.url === "/v1/upload")).toHaveLength(0);
+        } finally {
+            await client.close();
+        }
+    });
+
+    it("queues a job, then waits for it and saves the result", async () => {
+        const dir = folder("mcp-async", { "clip.png": "x".repeat(30) });
+        const client = await connect();
+
+        try {
+            const queued = await call(client, "compress", { inputs: [join(dir, "clip.png")], async: true });
+
+            expect(queued.structuredContent?.results[0]).toMatchObject({ status: "enqueued", job_id: "job_async", path: null });
+            expect(queued.structuredContent?.notes?.join(" ")).toContain("get_job");
+
+            const pending = await call(client, "get_job", { job_id: "job_long" });
+
+            expect(pending.structuredContent).toMatchObject({ status: "processing", path: null });
+
+            const done = await call(client, "get_job", { job_id: "job_long", wait: true, output: `${dir}/` });
+
+            expect(done.structuredContent).toMatchObject({ status: "completed", path: join(dir, "long.png"), saved_bytes: 5 });
+            expect(readFileSync(join(dir, "long.png"), "utf8")).toBe("tiny");
+
+            const absent = await call(client, "get_job", { job_id: "nope" });
+
+            expect(absent.isError).toBe(true);
+            expect(absent.content[0]?.text).toContain("Job not found");
+        } finally {
+            await client.close();
+        }
+    });
+
+    it("shows the account and quota", async () => {
+        const client = await connect();
+
+        try {
+            const result = await call(client, "get_account", {});
+
+            expect(result.structuredContent).toMatchObject({ logged_in: true, account_id: "acc1", quota: { limit: 1000, remaining: 750, readable: "250 B of 1.00 kB used, 750 B left" }, billing: "monthly quota" });
+        } finally {
+            await client.close();
+        }
+    });
+
+    it("says how to log in when there is no key", async () => {
+        const client = await connect({ COMPRESSOR_API_KEY: "" });
+
+        try {
+            for (const [name, args] of [["get_account", {}], ["compress", { inputs: ["https://example.com/a.png"] }]] as const) {
+                const result = await call(client, name, args);
+
+                expect(result.isError).toBe(true);
+                expect(result.content[0]?.text).toContain("cmpsr login");
+            }
+
+            // A dry run needs no account.
+            const dry = await call(client, "compress", { inputs: ["https://example.com/a.png"], dry_run: true });
+
+            expect(dry.isError).toBeFalsy();
+            expect(dry.structuredContent?.results[0]).toMatchObject({ status: "planned" });
+        } finally {
+            await client.close();
+        }
+    });
+
+    it("answers a ping, refuses what it does not offer and survives garbage", async () => {
+        const client = await connect();
+
+        try {
+            await expect(client.ping()).resolves.toEqual({});
+            await expect(client.listResources()).rejects.toThrow(/Method not found/);
+            await expect(client.callTool({ name: "nope", arguments: {} })).rejects.toThrow(/Unknown tool/);
+            await expect(client.ping()).resolves.toEqual({});
+        } finally {
+            await client.close();
+        }
+    });
+
+    it("explains itself when started by hand, and prints setup instructions", async () => {
+        const setup = await run(["mcp", "setup", "cursor"]);
+
+        expect(setup.code).toBe(0);
+        expect(setup.stdout).toContain('"command": "npx"');
+        expect(setup.stdout).toContain(".cursor/mcp.json");
+
+        const tools = await run(["mcp", "tools", "--json"]);
+
+        expect(JSON.parse(tools.stdout)).toHaveLength(3);
+
+        expect((await run(["mcp", "setup", "curser"])).stderr).toContain("cursor");
     });
 });

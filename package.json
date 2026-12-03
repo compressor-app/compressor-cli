@@ -1,8 +1,8 @@
 {
   "name": "cmpsr",
   "version": "0.1.0",
-  "description": "The command line for Compressor: compress and convert images, video, audio and documents from your terminal",
-  "keywords": ["compressor", "compression", "cli", "image", "video", "audio", "pdf", "optimize", "webp", "avif"],
+  "description": "The command line and MCP server for Compressor: compress and convert images, video, audio and documents from your terminal or your AI assistant",
+  "keywords": ["compressor", "compression", "cli", "mcp", "model-context-protocol", "image", "video", "audio", "pdf", "optimize", "webp", "avif"],
   "author": "Compressor",
   "license": "MIT",
   "homepage": "https://compressor.app",
@@ -17,7 +17,12 @@
   "bin": {
     "cmpsr": "./dist/cli.js"
   },
-  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "engines": {
     "node": ">=20"
   },
@@ -33,6 +38,7 @@
     "prepublishOnly": "npm run build"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@types/node": "^20.19.43",
     "eslint": "^9.39.5",
     "tsup": "^8.5.1",

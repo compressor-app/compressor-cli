@@ -122,6 +122,40 @@ cmpsr jobs wait 7f3c… -o out.mp4 # wait for it and save the result
 cmpsr jobs download 7f3c…
 ```
 
+## AI assistants (MCP)
+
+`cmpsr` is also a [Model Context Protocol](https://modelcontextprotocol.io) server, so Claude, Cursor, VS Code, Codex and other assistants can compress, convert and resize files for you: "make the images in `public/` web-ready", "get this video under 10 MB".
+
+```bash
+cmpsr mcp setup
+```
+
+prints what to add for each assistant. For Claude Code it is one command:
+
+```bash
+claude mcp add compressor -- npx -y cmpsr mcp
+```
+
+Everywhere else it is this entry in the assistant's MCP configuration:
+
+```json
+{
+  "mcpServers": {
+    "compressor": { "command": "npx", "args": ["-y", "cmpsr", "mcp"] }
+  }
+}
+```
+
+The assistant uses the account you are logged in to with `cmpsr login`. Where a login is not possible, add `"env": { "COMPRESSOR_API_KEY": "…" }` to the entry.
+
+| Tool | What the assistant can do with it |
+|---|---|
+| `compress` | Compress, convert and resize files, folders and URLs, with the options of `cmpsr compress`. |
+| `get_job` | Follow a job that was queued for a large file, and save its result. |
+| `get_account` | See which account is connected and what is left of the quota. |
+
+The server runs on your computer and works with your local files. Files are uploaded to Compressor for processing, and each one counts against your quota like any other job. Originals are kept unless you ask the assistant to replace them.
+
 ## Project defaults and presets
 
 `cmpsr init` creates a `.cmpsrrc.json`. `defaults` apply to every run inside the project; a preset is a named bundle of flags.
@@ -174,6 +208,7 @@ Flags you type win over a preset, and a preset wins over the defaults.
 | `cmpsr config` | Settings: `concurrency`, `suffix`, `level`, `out-dir`, `color`, `progress`. |
 | `cmpsr webhooks verify` | Checks a `Compressor-Signature` header against a payload and your signing secret. |
 | `cmpsr open [keys\|docs\|billing…]` | Opens the dashboard or the docs. |
+| `cmpsr mcp` | The server for AI assistants; see [AI assistants](#ai-assistants-mcp). |
 | `cmpsr completion <bash\|zsh\|fish>` | Shell completion: `eval "$(cmpsr completion zsh)"`. |
 
 `cmpsr <command> --help` lists every option.

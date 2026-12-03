@@ -12,6 +12,7 @@ import { account, login, logout } from "./commands/auth";
 import { COMPRESS_FLAGS, compress } from "./commands/compress";
 import { completion } from "./commands/completion";
 import { jobs } from "./commands/jobs";
+import { mcp } from "./commands/mcp";
 import { config, doctor, init, open, status, webhooks } from "./commands/misc";
 import { watch } from "./commands/watch";
 
@@ -175,6 +176,18 @@ export const COMMANDS: Command[] = [
             { name: "tolerance", type: "number", value: "<seconds>", desc: "Oldest accepted signature (default 300, 0 for any age)" }
         ],
         run: webhooks
+    },
+    {
+        name: "mcp",
+        group: "Tools",
+        summary: "Let AI assistants use Compressor (Model Context Protocol)",
+        usage: ["cmpsr mcp", "cmpsr mcp setup [claude-code|claude-desktop|cursor|vscode|windsurf|codex]", "cmpsr mcp tools"],
+        about:
+            "`cmpsr mcp` is the server an assistant starts; it talks over standard input and output.\n" +
+            "`cmpsr mcp setup` shows how to add it. The assistant uses the account you are logged in to.",
+        flags: [],
+        examples: [["cmpsr mcp setup claude-code", "how to add Compressor to Claude Code"], ["cmpsr mcp tools", "what an assistant can do"]],
+        run: mcp
     },
     {
         name: "open",

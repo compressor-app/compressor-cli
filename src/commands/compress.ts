@@ -440,9 +440,43 @@ export function toJson(result: Result): Record<string, unknown> {
         output_format: job?.output?.format ?? null,
         reason: result.reason,
         error: result.error
-            ? { code: result.error.code, message: result.error.message, request_id: result.error.requestId, details: result.error.details }
+            ? { code: result.error.code, message: result.error.message, request_id: result.error.requestId, details: result.error.details, hint: result.error.hint }
             : null,
         duration_ms: result.ms
+    };
+}
+
+export interface Totals {
+    total: number;
+    completed: number;
+    unchanged: number;
+    enqueued: number;
+    skipped: number;
+    failed: number;
+    input_bytes: number;
+    output_bytes: number;
+    saved_bytes: number;
+    duration_ms: number;
+}
+
+/** The numbers of a run, as `--json` and the MCP server report them. */
+export function totals(results: Result[], total: number, ms: number): Totals {
+    const done = results.filter((result) => result.status === "completed" || result.status === "unchanged");
+    const inputBytes = done.reduce((sum, result) => sum + (result.job?.input?.size ?? 0), 0);
+    const outputBytes = done.reduce((sum, result) => sum + (result.job?.output?.size ?? 0), 0);
+    const count = (status: Status): number => results.filter((result) => result.status === status).length;
+
+    return {
+        total,
+        completed: count("completed"),
+        unchanged: count("unchanged"),
+        enqueued: count("enqueued"),
+        skipped: count("skipped") + (total - results.length),
+        failed: count("failed"),
+        input_bytes: inputBytes,
+        output_bytes: outputBytes,
+        saved_bytes: inputBytes - outputBytes,
+        duration_ms: ms
     };
 }
 
@@ -555,31 +589,7 @@ export async function compress(positionals: string[], flags: Flags, ctx: Context
     const notRun = inputs.length - results.length;
 
     if (term.json) {
-        const done = results.filter((result) => result.status === "completed" || result.status === "unchanged");
-        const inputBytes = done.reduce((sum, result) => sum + (result.job?.input?.size ?? 0), 0);
-        const outputBytes = done.reduce((sum, result) => sum + (result.job?.output?.size ?? 0), 0);
-
-        process.stdout.write(
-            `${JSON.stringify(
-                {
-                    results: results.map(toJson),
-                    summary: {
-                        total: inputs.length,
-                        completed: results.filter((result) => result.status === "completed").length,
-                        unchanged: results.filter((result) => result.status === "unchanged").length,
-                        enqueued: results.filter((result) => result.status === "enqueued").length,
-                        skipped: results.filter((result) => result.status === "skipped").length + notRun,
-                        failed: failed.length,
-                        input_bytes: inputBytes,
-                        output_bytes: outputBytes,
-                        saved_bytes: inputBytes - outputBytes,
-                        duration_ms: Date.now() - started
-                    }
-                },
-                null,
-                2
-            )}\n`
-        );
+        process.stdout.write(`${JSON.stringify({ results: results.map(toJson), summary: totals(results, inputs.length, Date.now() - started) }, null, 2)}\n`);
     } else if (many && !dryRun) {
         summary(results, notRun, Date.now() - started);
     }
