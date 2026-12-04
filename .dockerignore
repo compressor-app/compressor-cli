@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+tests
+plugin
+.git
+.github
+*.tgz
+*.log
+.env
+.env.*

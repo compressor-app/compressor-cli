@@ -209,6 +209,20 @@ Flags you type win over a preset, and a preset wins over the defaults.
     COMPRESSOR_API_KEY: ${{ secrets.COMPRESSOR_API_KEY }}
 ```
 
+For pull requests there is a ready-made action that compresses the images of a pull request and comments with the savings: [compressor-app/compress-action](https://github.com/compressor-app/compress-action).
+
+## Docker
+
+Where there is no Node.js, `cmpsr` runs from a container. Mount the folder to work on at `/work`:
+
+```bash
+docker run --rm -e COMPRESSOR_API_KEY -v "$PWD:/work" ghcr.io/compressor-app/cmpsr images/ -r --in-place
+```
+
+Everything after the image name is passed to `cmpsr`. On Linux, add `--user "$(id -u):$(id -g)"` so that the results belong to you and not to root. The image is built for `amd64` and `arm64`, with a tag for every version and `latest`.
+
+> The image is published together with the first release; until then, build it from a checkout with `docker build -t cmpsr .`.
+
 ## Everything else
 
 | Command | What it does |

@@ -20,3 +20,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Claude Code plugin (`/plugin marketplace add compressor-app/compressor-cli`) with the MCP server and a skill.
 - Project defaults and presets in `.cmpsrrc.json`.
 - `--json` output, plain output without a terminal, and distinct exit codes for scripts.
+- A Docker image, `ghcr.io/compressor-app/cmpsr`, for `amd64` and `arm64`.
