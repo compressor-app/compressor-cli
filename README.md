@@ -1,10 +1,10 @@
 # cmpsr
 
+[![npm](https://img.shields.io/npm/v/cmpsr.svg)](https://www.npmjs.com/package/cmpsr) [![CI](https://github.com/compressor-app/compressor-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/compressor-app/compressor-cli/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 The command line for [Compressor](https://compressor.app). Compress, convert and resize images, video, audio and documents from your terminal.
 
 [Documentation](https://compressor.app/docs/api/cli) · [SDKs](https://compressor.app/docs/api/sdks) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
-
-> **Status:** 0.1.0, a pre-release. It is not on npm yet; see [Install](#install) for how to run it from this repository.
 
 ```
 $ cmpsr images/ -r --format webp
@@ -23,12 +23,6 @@ Node.js 20 or newer is needed.
 
 ```bash
 npm install -g cmpsr
-```
-
-Until the package is published, run it from a checkout:
-
-```bash
-git clone https://github.com/compressor-app/compressor-cli && cd compressor-cli && npm ci && npm run build && npm link
 ```
 
 ## Log in
@@ -220,8 +214,6 @@ docker run --rm -e COMPRESSOR_API_KEY -v "$PWD:/work" ghcr.io/compressor-app/cmp
 ```
 
 Everything after the image name is passed to `cmpsr`. On Linux, add `--user "$(id -u):$(id -g)"` so that the results belong to you and not to root. The image is built for `amd64` and `arm64`, with a tag for every version and `latest`.
-
-> The image is published together with the first release; until then, build it from a checkout with `docker build -t cmpsr .`.
 
 ## Everything else
 
