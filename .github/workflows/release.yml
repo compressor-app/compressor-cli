@@ -2,7 +2,7 @@ name: Release
 
 # Conventional commits (feat:, fix:, ...) on main keep a release PR open (release-please).
 # Merging that PR bumps the version, updates CHANGELOG.md, creates the vX.Y.Z tag and the
-# GitHub release, the publish job puts cmpsr on npm
+# GitHub release, the publish job puts the CLI on npm
 # and the Docker workflow pushes the image.
 # How to publish, and what has to be set up once: PUBLISHING.md in compressor-app/mono.
 

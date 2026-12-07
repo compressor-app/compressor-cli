@@ -1,6 +1,6 @@
 # cmpsr
 
-[![npm](https://img.shields.io/npm/v/cmpsr.svg)](https://www.npmjs.com/package/cmpsr) [![CI](https://github.com/compressor-app/compressor-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/compressor-app/compressor-cli/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![npm](https://img.shields.io/npm/v/@compressor-app/cli.svg)](https://www.npmjs.com/package/@compressor-app/cli) [![CI](https://github.com/compressor-app/compressor-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/compressor-app/compressor-cli/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 The command line for [Compressor](https://compressor.app). Compress, convert and resize images, video, audio and documents from your terminal.
 
@@ -22,7 +22,7 @@ $ cmpsr images/ -r --format webp
 Node.js 20 or newer is needed.
 
 ```bash
-npm install -g cmpsr
+npm install -g @compressor-app/cli
 ```
 
 ## Log in
@@ -127,7 +127,7 @@ cmpsr mcp setup
 prints what to add for each assistant. For Claude Code it is one command:
 
 ```bash
-claude mcp add compressor -- npx -y cmpsr mcp
+claude mcp add compressor -- npx -y @compressor-app/cli mcp
 ```
 
 Everywhere else it is this entry in the assistant's MCP configuration:
@@ -135,7 +135,7 @@ Everywhere else it is this entry in the assistant's MCP configuration:
 ```json
 {
   "mcpServers": {
-    "compressor": { "command": "npx", "args": ["-y", "cmpsr", "mcp"] }
+    "compressor": { "command": "npx", "args": ["-y", "@compressor-app/cli", "mcp"] }
   }
 }
 ```
@@ -198,7 +198,7 @@ Flags you type win over a preset, and a preset wins over the defaults.
 
 ```yaml
 # GitHub Actions
-- run: npx cmpsr public/images -r --in-place
+- run: npx @compressor-app/cli public/images -r --in-place
   env:
     COMPRESSOR_API_KEY: ${{ secrets.COMPRESSOR_API_KEY }}
 ```

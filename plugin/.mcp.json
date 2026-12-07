@@ -2,7 +2,7 @@
   "mcpServers": {
     "compressor": {
       "command": "npx",
-      "args": ["-y", "cmpsr", "mcp"]
+      "args": ["-y", "@compressor-app/cli", "mcp"]
     }
   }
 }

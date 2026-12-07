@@ -11,7 +11,7 @@ import { c, note, out, term } from "../ui";
 import { VERSION } from "../version";
 
 const COMMAND = "npx";
-const ARGS = ["-y", "cmpsr", "mcp"];
+const ARGS = ["-y", "@compressor-app/cli", "mcp"];
 
 const json = (value: unknown): string => JSON.stringify(value, null, 2);
 

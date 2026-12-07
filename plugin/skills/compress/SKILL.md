@@ -10,13 +10,13 @@ Compressor makes images, video, audio and documents smaller, and converts and re
 ## Which one to use
 
 1. If the tools `compress`, `get_job` and `get_account` of the Compressor MCP server are available, use them. Pass absolute paths.
-2. Otherwise run the CLI in a shell: `npx -y cmpsr <files> --json`. Always add `--json` and read the result from standard output; progress and errors go to standard error.
+2. Otherwise run the CLI in a shell: `npx -y @compressor-app/cli <files> --json`. Always add `--json` and read the result from standard output; progress and errors go to standard error.
 
 The flags of the CLI and the arguments of the `compress` tool have the same names (`--out-dir` is `out_dir`, `--in-place` is `in_place`).
 
 ## Before the first job
 
-Check the login once: `get_account`, or `npx -y cmpsr account --json`.
+Check the login once: `get_account`, or `npx -y @compressor-app/cli account --json`.
 
 If nobody is logged in (exit code 3, or the tool says so), ask the user to run `cmpsr login` in a terminal. It opens their browser to confirm. Do not ask for an API key in the chat and do not try to log in for them. In CI or on a server the key comes from the `COMPRESSOR_API_KEY` environment variable.
 
