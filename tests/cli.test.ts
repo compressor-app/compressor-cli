@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 const CLI = resolve(__dirname, "../dist/cli.js");
 const KEY = "k".repeat(40);
@@ -511,14 +511,25 @@ describe("mcp", () => {
         const client = await connect();
 
         try {
-            const result = await call(client, "compress", { inputs: [dir], recursive: true, format: ["webp"], out_dir: join(dir, "out"), width: 800 }, (progress) => steps.push(progress.progress));
+            // The notices are read off the wire: the client library hands a notice to its listener
+            // in a later tick, and drops it when the answer came in the same chunk of output.
+            const transport = client.transport!;
+            const deliver = transport.onmessage!;
+
+            transport.onmessage = (message, extra) => {
+                if ("method" in message && message.method === "notifications/progress") {
+                    steps.push((message.params as { progress: number }).progress);
+                }
+
+                deliver(message, extra);
+            };
+
+            const result = await call(client, "compress", { inputs: [dir], recursive: true, format: ["webp"], out_dir: join(dir, "out"), width: 800 }, () => undefined);
 
             expect(result.structuredContent?.summary).toMatchObject({ total: 2, completed: 2 });
             expect(existsSync(join(dir, "out", "a.webp"))).toBe(true);
             expect(existsSync(join(dir, "out", "sub", "b.webp"))).toBe(true);
-            // The client hands out the notices after the answer on some Node versions, and the
-            // last one races the answer itself: wait for the first, which is certain.
-            await vi.waitFor(() => expect(steps).toContain(1));
+            expect(steps).toEqual([1, 2]);
             expect(result.structuredContent?.notes?.join(" ")).toContain("1 file in the folders was left out");
 
             const upload = seen.find((request) => request.url === "/v1/upload");
