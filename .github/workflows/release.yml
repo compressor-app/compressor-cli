@@ -1,0 +1,60 @@
+name: Release
+
+# Conventional commits (feat:, fix:, ...) on main keep a release PR open (release-please).
+# Merging that PR bumps the version, updates CHANGELOG.md, creates the vX.Y.Z tag and the
+# GitHub release, the publish job puts cmpsr on npm
+# and the Docker workflow pushes the image.
+# How to publish, and what has to be set up once: PUBLISHING.md in compressor-app/mono.
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  release:
+    name: Release PR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - id: rp
+        uses: googleapis/release-please-action@v4
+
+  publish:
+    name: Publish to npm
+    needs: release
+    if: needs.release.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      # No token: npm trusts this workflow (trusted publishing) and adds provenance.
+      - run: npm publish
+
+  dispatch:
+    name: Start the Docker workflow
+    needs: release
+    if: needs.release.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      # A tag made by this workflow does not start other workflows, so start it here.
+      - run: gh workflow run docker.yml --ref "$TAG"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release.outputs.tag_name }}
