@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const CLI = resolve(__dirname, "../dist/cli.js");
 const KEY = "k".repeat(40);
@@ -516,8 +516,9 @@ describe("mcp", () => {
             expect(result.structuredContent?.summary).toMatchObject({ total: 2, completed: 2 });
             expect(existsSync(join(dir, "out", "a.webp"))).toBe(true);
             expect(existsSync(join(dir, "out", "sub", "b.webp"))).toBe(true);
-            // The last notice races the answer itself, so only the first is certain.
-            expect(steps).toContain(1);
+            // The client hands out the notices after the answer on some Node versions, and the
+            // last one races the answer itself: wait for the first, which is certain.
+            await vi.waitFor(() => expect(steps).toContain(1));
             expect(result.structuredContent?.notes?.join(" ")).toContain("1 file in the folders was left out");
 
             const upload = seen.find((request) => request.url === "/v1/upload");
