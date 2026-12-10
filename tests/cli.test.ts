@@ -207,7 +207,8 @@ describe("compress", () => {
         const result = await run(["photo.png"], { cwd: dir });
 
         expect(result.code).toBe(0);
-        expect(result.stdout).toContain("photo.png  100 B → 4 B  -96.0%  → photo.min.png");
+        // A plain Windows console gets -> instead of →.
+        expect(result.stdout.replaceAll("->", "→")).toContain("photo.png  100 B → 4 B  -96.0%  → photo.min.png");
         expect(readFileSync(join(dir, "photo.min.png"), "utf8")).toBe("tiny");
         expect(readFileSync(join(dir, "photo.png"), "utf8")).toHaveLength(100);
 
