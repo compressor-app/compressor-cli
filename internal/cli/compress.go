@@ -106,6 +106,101 @@ type Runner struct {
 	noDownload bool
 	formats    map[string]string
 	fatal      atomic.Bool
+	// Names that more than one input of the run would give its result.
+	shared map[string]bool
+}
+
+// nameKey is what two inputs have in common when their results could get the
+// same name: where the result goes, and the name without its extension.
+func (r *Runner) nameKey(input *Input) string {
+	stem := func(path string) string { return strings.ToLower(strings.TrimSuffix(path, extname(path))) }
+
+	switch {
+	case r.Plan.File != "":
+		return ""
+	case r.builder.Stored || r.Plan.Directory != "":
+		return stem(input.Relative)
+	case input.Type == "file":
+		return stem(filepath.Join(filepath.Dir(input.Source), input.Name))
+	}
+
+	return stem(input.Name)
+}
+
+// Reserve looks at all inputs of a run before it starts. photo.png and
+// photo.tiff, both converted to WebP, would both be written to photo.webp;
+// such results keep the extension of their source instead (photo.tiff.webp),
+// whatever the order they finish in.
+func (r *Runner) Reserve(inputs []*Input) {
+	seen := map[string]int{}
+
+	for _, input := range inputs {
+		if key := r.nameKey(input); key != "" {
+			seen[key]++
+		}
+	}
+
+	r.shared = map[string]bool{}
+
+	for key, count := range seen {
+		if count > 1 {
+			r.shared[key] = true
+		}
+	}
+}
+
+// distinct gives a converted result a name of its own when another input of the run has the same one.
+func (r *Runner) distinct(input *Input, path string) string {
+	extension := extname(path)
+
+	if !r.shared[r.nameKey(input)] || strings.EqualFold(extension, extname(input.Name)) {
+		return path
+	}
+
+	return filepath.Join(filepath.Dir(path), input.Name+extension)
+}
+
+// target is where the result of an input is written.
+func (r *Runner) target(input *Input, inputFormat, outputFormat string) string {
+	return r.distinct(input, outputPath(input, r.Plan, inputFormat, outputFormat))
+}
+
+// storeName is the object name of a result below a --store-path that ends
+// with a slash: the path of the input below the folder that was given, with
+// the extension of the format it is converted to.
+func (r *Runner) storeName(input *Input) string {
+	name := withFormat(input.Relative, "", r.formats[kindOf(input.Name)])
+
+	return filepath.ToSlash(r.distinct(input, filepath.FromSlash(name)))
+}
+
+var kindNames = map[string]string{"image": "images", "video": "video", "audio": "audio", "document": "documents"}
+
+// UnusedFormats says which --format values apply to none of the inputs, such
+// as pdf for a photo: a format only converts files of its own kind.
+func (r *Runner) UnusedFormats(inputs []*Input) []string {
+	present := map[string]bool{}
+
+	for _, input := range inputs {
+		kind := kindOf(input.Name)
+
+		// A file of a kind we cannot tell may be anything.
+		if kind == "" {
+			return nil
+		}
+
+		present[kind] = true
+	}
+
+	notes := []string{}
+
+	for _, kind := range kinds {
+		if format := r.formats[kind]; format != "" && !present[kind] {
+			notes = append(notes, fmt.Sprintf("--format %s only converts %s, and none of the inputs is one. Nothing is converted to %s.", format, kindNames[kind], format))
+		}
+	}
+
+	return notes
 }
 
 // Fatal is set when an error means the rest of the batch cannot succeed.
@@ -189,8 +284,19 @@ func newRunner(flags Flags, ctx *Ctx, inputCount int, client *Client) (*Runner, 
 		return nil, err
 	}
 
-	if builder.Detached && (plan.File != "" || plan.Directory != "" || plan.InPlace || plan.Stdout) {
+	// Asked for on the command line, not a default from the settings.
+	explicit := flags.Truthy("output") || flags.Truthy("out-dir") || flags.True("in-place") || flags.True("stdout")
+
+	if builder.Detached && explicit {
 		return nil, usage("--async and --webhook return before there is a result, so there is nothing to save. Remove the output option.")
+	}
+
+	if builder.Stored && explicit {
+		return nil, usage("--store writes the result to your own storage, so there is nothing to save here. Remove the output option.")
+	}
+
+	if builder.Detached || builder.Stored {
+		plan.File, plan.Directory = "", ""
 	}
 
 	if _, ok := flags.Str("idempotency-key"); ok && inputCount > 1 {
@@ -237,7 +343,7 @@ func (r *Runner) Run(input *Input, labelWidth int) *Result {
 	}()
 
 	if flags.True("skip-existing") && !r.noDownload && !plan.Stdout && !plan.InPlace {
-		target := outputPath(input, plan, "", predicted)
+		target := r.target(input, "", predicted)
 
 		if exists(target) {
 			result.Status = "skipped"
@@ -253,7 +359,7 @@ func (r *Runner) Run(input *Input, labelWidth int) *Result {
 		result.Status = "planned"
 
 		if !r.noDownload && !plan.Stdout {
-			result.Path = outputPath(input, plan, "", predicted)
+			result.Path = r.target(input, "", predicted)
 		}
 
 		size := ""
@@ -333,7 +439,7 @@ func (r *Runner) process(input *Input, label string, state *progress, result *Re
 
 	flags := r.flags
 	plan := r.Plan
-	options := r.builder.Build(input.Name, input.Type == "url")
+	options := r.builder.Build(input.Name, input.Type == "url", r.storeName(input))
 	idempotencyKey, _ := flags.Str("idempotency-key")
 
 	hooks := SubmitHooks{
@@ -446,7 +552,7 @@ func (r *Runner) process(input *Input, label string, state *progress, result *Re
 
 	smaller := outputSize < inputSize
 	wanted := smaller || r.builder.Transforms || flags.True("keep-larger") || input.Type != "file"
-	target := outputPath(input, plan, inputFormat, outputFormat)
+	target := r.target(input, inputFormat, outputFormat)
 	same := input.Type == "file" && samePath(target, input.Source)
 
 	if !wanted {
@@ -864,6 +970,12 @@ func runCompress(positionals []string, flags Flags, ctx *Ctx) (int, error) {
 
 	if err != nil {
 		return 0, err
+	}
+
+	runner.Reserve(inputs)
+
+	for _, unused := range runner.UnusedFormats(inputs) {
+		warn(unused)
 	}
 
 	labelWidth := 0

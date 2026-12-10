@@ -489,6 +489,8 @@ func toolCompressRun(inputs []string, flags Flags, ctx *Ctx, call *ToolCall) (*T
 		return nil, err
 	}
 
+	runner.Reserve(found)
+
 	var mu sync.Mutex
 
 	results := []*Result{}
@@ -521,6 +523,10 @@ func toolCompressRun(inputs []string, flags Flags, ctx *Ctx, call *ToolCall) (*T
 		}
 
 		break
+	}
+
+	for _, unused := range runner.UnusedFormats(found) {
+		notes = append(notes, strings.TrimPrefix(unused, "--"))
 	}
 
 	if ignored > 0 {

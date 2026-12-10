@@ -94,7 +94,7 @@ var processingFlags = []Flag{
 
 	{Name: "store", Type: String, Value: "<id>", Group: "Your own storage", Aliases: []string{"store-id"}, Desc: "Write the result through this storage connector"},
 	{Name: "store-bucket", Type: String, Value: "<name>", Group: "Your own storage", Aliases: []string{"bucket"}, Desc: "Target bucket, or container on Azure"},
-	{Name: "store-path", Type: String, Value: "<path>", Group: "Your own storage", Desc: "Object path. Ends with / to keep each file's own name"},
+	{Name: "store-path", Type: String, Value: "<path>", Group: "Your own storage", Desc: "Object path. Ends with / to keep each file's own name and folder"},
 	{Name: "store-region", Type: String, Value: "<region>", Group: "Your own storage", Desc: "Region of the bucket"},
 	{Name: "store-acl", Type: String, Value: "<acl>", Group: "Your own storage", Desc: "Access permissions of the object"},
 	{Name: "store-class", Type: String, Value: "<class>", Group: "Your own storage", Choices: storageClasses, Desc: "Storage class (Amazon S3)"},
@@ -333,7 +333,10 @@ func newOptionsBuilder(flags Flags) (*OptionsBuilder, error) {
 }
 
 // Build returns the options for one input.
-func (b *OptionsBuilder) Build(name string, isURL bool) *OM {
+// Build makes the options of one file. storeName is the object name used
+// below a --store-path that ends with a slash; without it the name of the
+// file is used, with the extension of the format it is converted to.
+func (b *OptionsBuilder) Build(name string, isURL bool, storeName ...string) *OM {
 	guessed := kindOf(name)
 	options := NewOM()
 
@@ -419,7 +422,13 @@ func (b *OptionsBuilder) Build(name string, isURL bool) *OM {
 		if b.storePathIsDirectory {
 			path, _ := store.Str("path")
 
-			store.Set("path", strings.TrimLeft(path, "/")+name)
+			object := withFormat(name, "", b.formats[guessed])
+
+			if len(storeName) > 0 && storeName[0] != "" {
+				object = storeName[0]
+			}
+
+			store.Set("path", strings.TrimLeft(path, "/")+object)
 		}
 
 		options.Set("store", store)

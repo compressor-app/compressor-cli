@@ -96,6 +96,11 @@ func TestOptionsStoreAndWebhook(t *testing.T) {
 	equal(t, b.Stored, true)
 	same(t, b.Build("a.png", true), `{"store":{"id":"abcdefghij","bucket":"assets","path":"img/a.png","headers":{"Cache-Control":"max-age=60"}},"webhook":{"url":"https://example.com/hook"},"headers":{"Authorization":"Bearer x"}}`)
 
+	// Below a folder in the bucket, a converted file is stored under its new extension.
+	converted := builder(t, Flags{"store": "abcdefghij", "store-bucket": "assets", "store-path": "img/", "format": []string{"webp"}})
+
+	same(t, converted.Build("a.png", false), `{"image":{"output":{"format":"webp"}},"store":{"id":"abcdefghij","bucket":"assets","path":"img/a.webp"}}`)
+
 	if b.Build("a.png", false).Has("headers") {
 		t.Fatal("headers are only for URLs")
 	}

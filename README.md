@@ -79,6 +79,8 @@ Originals are never touched unless you pass `--in-place` (add `--backup` to keep
 | `-o, --output <path>` | Exactly this file, or this folder when there are several inputs. `-o -` is standard output. |
 | `-d, --out-dir <dir>` | This folder, keeping the structure of the inputs. |
 | `-i, --in-place` | Replaces each source. A converted file takes the new extension. |
+
+When two inputs would end up as the same file, such as `photo.png` and `photo.tiff` both converted to WebP, each result keeps the extension of its source (`photo.png.webp`, `photo.tiff.webp`), so no result replaces another.
 | `--stdout` | Standard output, for one input. |
 | `--no-download` | Nothing is saved; the download URL is printed. |
 | `-n, --skip-existing` | Skips inputs whose result is already there, before anything is uploaded. |
