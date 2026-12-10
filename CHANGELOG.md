@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1](https://github.com/compressor-app/compressor-cli/compare/v1.0.0...v1.0.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* never write two results to the same file ([5091e96](https://github.com/compressor-app/compressor-cli/commit/5091e960edb35ea45ffd49973d42a2e734661cda))
+
 ## [1.0.0](https://github.com/compressor-app/compressor-cli/compare/v0.1.0...v1.0.0) (2026-12-10)
 
 
