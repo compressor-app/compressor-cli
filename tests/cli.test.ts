@@ -11,7 +11,8 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-const CLI = resolve(__dirname, "../dist/cli.js");
+// The Go binary under test: `go build -o bin/cmpsr ./cmd/cmpsr`, or CMPSR_BIN.
+const CLI = process.env.CMPSR_BIN ?? resolve(__dirname, "../bin/cmpsr" + (process.platform === "win32" ? ".exe" : ""));
 const KEY = "k".repeat(40);
 
 interface Seen {
@@ -46,7 +47,7 @@ function job(id: string, name: string, size: number, format = "png"): Record<str
 
 beforeAll(async () => {
     if (!existsSync(CLI)) {
-        throw new Error("dist/cli.js is missing: run `npm run build` before the tests");
+        throw new Error(`${CLI} is missing: run \`go build -o bin/cmpsr ./cmd/cmpsr\` before the tests`);
     }
 
     server = http.createServer((req, res) => {
@@ -162,8 +163,8 @@ interface Run {
 function run(args: string[], options: { env?: Record<string, string>; cwd?: string; input?: string } = {}): Promise<Run> {
     return new Promise((done) => {
         const child = execFile(
-            process.execPath,
-            [CLI, ...args],
+            CLI,
+            args,
             {
                 cwd: options.cwd ?? work,
                 encoding: "utf8",
@@ -443,8 +444,8 @@ describe("mcp", () => {
 
         await client.connect(
             new StdioClientTransport({
-                command: process.execPath,
-                args: [CLI, "mcp"],
+                command: CLI,
+                args: ["mcp"],
                 cwd: work,
                 stderr: "pipe",
                 env: {

@@ -1,17 +1,22 @@
 # cmpsr in a container: docker run --rm -e COMPRESSOR_API_KEY -v "$PWD:/work" ghcr.io/compressor-app/cmpsr photo.jpg
 
-FROM node:22-alpine AS build
+# Built on the machine's own architecture and cross-compiled, which is much
+# faster than compiling under emulation.
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
+
+ARG TARGETOS
+ARG TARGETARCH
 
 WORKDIR /src
 
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY go.mod go.sum ./
+RUN go mod download
 
-COPY tsconfig.json tsup.config.ts ./
-COPY src ./src
-RUN npm run build
+COPY cmd ./cmd
+COPY internal ./internal
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w" -o /cmpsr ./cmd/cmpsr
 
-FROM node:22-alpine
+FROM alpine:3
 
 LABEL org.opencontainers.image.title="cmpsr" \
       org.opencontainers.image.description="The command line for Compressor: compress and convert images, video, audio and documents" \
@@ -19,12 +24,9 @@ LABEL org.opencontainers.image.title="cmpsr" \
       org.opencontainers.image.source="https://github.com/compressor-app/compressor-cli" \
       org.opencontainers.image.licenses="MIT"
 
-# The build is one file without dependencies. The package.json next to it
-# only tells Node that the file is an ES module.
-COPY --from=build /src/dist/cli.js /opt/cmpsr/cli.js
-RUN echo '{"type":"module"}' > /opt/cmpsr/package.json \
-    && ln -s /opt/cmpsr/cli.js /usr/local/bin/cmpsr \
-    && mkdir /work
+# The binary needs nothing but the certificates to check api.compressor.app.
+RUN apk add --no-cache ca-certificates && mkdir /work
+COPY --from=build /cmpsr /usr/local/bin/cmpsr
 
 # Settings and a saved login live here, for any user the container runs as.
 ENV HOME=/tmp
