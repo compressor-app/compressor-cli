@@ -1,6 +1,6 @@
 {
   "name": "@compressor-app/cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "The command line and MCP server for Compressor: compress and convert images, video, audio and documents from your terminal or your AI assistant",
   "keywords": [
     "compressor",
