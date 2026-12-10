@@ -65,6 +65,8 @@ for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; d
     rm -rf "$stage"
 done
 
-(cd dist && { sha256sum -- * 2>/dev/null || shasum -a 256 -- *; } > checksums.txt)
+# Written outside dist first, so that the list does not include itself.
+(cd dist && { sha256sum -- * 2>/dev/null || shasum -a 256 -- *; } > ../checksums.tmp)
+mv checksums.tmp dist/checksums.txt
 
 ls -l dist
