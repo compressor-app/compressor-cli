@@ -19,11 +19,25 @@ $ cmpsr images/ -r --format webp
 
 ## Install
 
-Node.js 20 or newer is needed.
+`cmpsr` is a single program with nothing to install beside it: no runtime, no libraries. It runs on macOS, Linux and Windows, on Intel and ARM.
 
 ```bash
+# Homebrew (macOS and Linux)
+brew install compressor-app/tap/cmpsr
+
+# npm (any system with Node.js 18 or newer)
 npm install -g @compressor-app/cli
 ```
+
+Or download it: every [release](https://github.com/compressor-app/compressor-cli/releases/latest) has the program for each system, with checksums.
+
+```bash
+# Linux and macOS, straight from the release
+curl -fsSL "https://github.com/compressor-app/compressor-cli/releases/latest/download/cmpsr-$(uname -s | tr A-Z a-z)-$(uname -m | sed 's/x86_64/x64/; s/aarch64/arm64/').tar.gz" | tar -xz cmpsr
+sudo mv cmpsr /usr/local/bin/
+```
+
+On Windows, take `cmpsr-win32-x64.zip` from the release and put `cmpsr.exe` somewhere on your `PATH`, or use npm.
 
 ## Log in
 
@@ -31,7 +45,7 @@ npm install -g @compressor-app/cli
 cmpsr login
 ```
 
-`cmpsr` shows a one-time code, copies it to your clipboard and opens the dashboard. Paste the code, confirm, and you are connected. An API key named after your computer is created for you and kept in the macOS Keychain or the Linux keyring (a file readable only by you when neither is available). `cmpsr logout` deletes the key again.
+`cmpsr` shows a one-time code, copies it to your clipboard and opens the dashboard. Paste the code, confirm, and you are connected. An API key named after your computer is created for you and kept in the macOS Keychain or the Linux keyring (a file readable only by you where neither is available, as on Windows). `cmpsr logout` deletes the key again.
 
 Other ways to authenticate:
 
@@ -140,6 +154,8 @@ Everywhere else it is this entry in the assistant's MCP configuration:
 }
 ```
 
+Without Node.js, start the program itself: `"command": "cmpsr", "args": ["mcp"]`. `cmpsr mcp setup --binary` prints every snippet that way.
+
 The assistant uses the account you are logged in to with `cmpsr login`. Where a login is not possible, add `"env": { "COMPRESSOR_API_KEY": "…" }` to the entry.
 
 | Tool | What the assistant can do with it |
@@ -207,7 +223,7 @@ For pull requests there is a ready-made action that compresses the images of a p
 
 ## Docker
 
-Where there is no Node.js, `cmpsr` runs from a container. Mount the folder to work on at `/work`:
+`cmpsr` also runs from a small container. Mount the folder to work on at `/work`:
 
 ```bash
 docker run --rm -e COMPRESSOR_API_KEY -v "$PWD:/work" ghcr.io/compressor-app/cmpsr images/ -r --in-place
@@ -251,14 +267,16 @@ Questions and bug reports are welcome in this repository's issues, or through th
 
 ## Development
 
+`cmpsr` is written in Go (`cmd/cmpsr`, `internal/cli`). Node.js is only used for the end-to-end tests and the npm package.
+
 ```bash
 npm ci
-npm run build   # dist/cli.js
-npm test        # builds are tested end to end: build first
-npm run lint && npm run typecheck
+npm run build       # bin/cmpsr for this computer
+npm test            # go vet, go test, then the built binary end to end (build first)
+npm run build:all   # every system: npm/bin/ for the npm package, dist/ for the release
 ```
 
-The CLI has no runtime dependencies.
+The end-to-end tests run the binary against a stand-in API and drive its MCP server with the official MCP client. The npm package holds a small launcher (`npm/cmpsr.js`) and the binaries of every system.
 
 ## License
 
