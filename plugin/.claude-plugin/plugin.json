@@ -1,10 +1,20 @@
 {
   "name": "compressor",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Compress, convert and resize images, video, audio and documents with Compressor. Adds the Compressor MCP server and a skill that knows how to use it.",
-  "author": { "name": "Compressor" },
+  "author": {
+    "name": "Compressor"
+  },
   "homepage": "https://compressor.app/docs/api/cli",
   "repository": "https://github.com/compressor-app/compressor-cli",
   "license": "MIT",
-  "keywords": ["compression", "images", "video", "pdf", "webp", "avif", "mcp"]
+  "keywords": [
+    "compression",
+    "images",
+    "video",
+    "pdf",
+    "webp",
+    "avif",
+    "mcp"
+  ]
 }
