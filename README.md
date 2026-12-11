@@ -4,7 +4,7 @@
 
 The command line for [Compressor](https://compressor.app). Compress, convert and resize images, video, audio and documents from your terminal.
 
-[Documentation](https://compressor.app/docs/api/cli) · [SDKs](https://compressor.app/docs/api/sdks) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
+[Overview and recipes](https://compressor.app/integrations/cli) · [Documentation](https://compressor.app/docs/api/cli) · [SDKs](https://compressor.app/docs/api/sdks) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)
 
 ```
 $ cmpsr images/ -r --format webp
