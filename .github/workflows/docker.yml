@@ -1,7 +1,9 @@
 name: Docker
 
 # Publishes ghcr.io/compressor-app/cmpsr when a version is tagged. The Release workflow starts it
-# for the tag it creates; started by hand on a branch, it pushes the tag edge.
+# for the tag it creates; started by hand on a branch, it pushes the tag edge. Started by hand with
+# a version (such as v1.0.1), it builds that tag again with this workflow: the way to publish a
+# version that was released before a registry was added.
 #
 # The same image also goes to Docker Hub once the repository variable DOCKERHUB_IMAGE names it
 # (such as compressorapp/cmpsr) and the secrets DOCKERHUB_USERNAME and DOCKERHUB_TOKEN (an access
@@ -10,6 +12,10 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: A released tag to build and publish again, such as v1.0.1. Empty builds this branch as edge.
+        default: ""
 
 permissions:
   contents: read
@@ -20,6 +26,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version || github.ref }}
+
+      # The page shown on Docker Hub comes from the branch the workflow runs on.
+      - uses: actions/checkout@v4
+        with:
+          path: .pages
+          sparse-checkout: DOCKERHUB.md
+          sparse-checkout-cone-mode: false
+
+      - id: version
+        env:
+          VERSION: ${{ inputs.version || (startsWith(github.ref, 'refs/tags/') && github.ref_name) || '' }}
+        run: echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -53,10 +73,10 @@ jobs:
         with:
           images: ${{ steps.images.outputs.list }}
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
-            type=raw,value=edge,enable=${{ github.event_name == 'workflow_dispatch' && !startsWith(github.ref, 'refs/tags/') }}
+            type=semver,pattern={{version}},value=${{ steps.version.outputs.tag }},enable=${{ steps.version.outputs.tag != '' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.version.outputs.tag }},enable=${{ steps.version.outputs.tag != '' }}
+            type=semver,pattern={{major}},value=${{ steps.version.outputs.tag }},enable=${{ steps.version.outputs.tag != '' && !startsWith(steps.version.outputs.tag, 'v0.') }}
+            type=raw,value=edge,enable=${{ steps.version.outputs.tag == '' }}
 
       - uses: docker/build-push-action@v6
         with:
@@ -67,16 +87,16 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
 
       # The page of the image on Docker Hub shows DOCKERHUB.md, with the name of the image filled in.
-      - if: vars.DOCKERHUB_IMAGE != '' && startsWith(github.ref, 'refs/tags/')
+      - if: vars.DOCKERHUB_IMAGE != '' && steps.version.outputs.tag != ''
         env:
           HUB: ${{ vars.DOCKERHUB_IMAGE }}
-        run: sed -i "s|DOCKERHUB_IMAGE|$HUB|g" DOCKERHUB.md
+        run: sed -i "s|DOCKERHUB_IMAGE|$HUB|g" .pages/DOCKERHUB.md
 
-      - if: vars.DOCKERHUB_IMAGE != '' && startsWith(github.ref, 'refs/tags/')
+      - if: vars.DOCKERHUB_IMAGE != '' && steps.version.outputs.tag != ''
         uses: peter-evans/dockerhub-description@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ vars.DOCKERHUB_IMAGE }}
           short-description: "cmpsr, the command line for Compressor: compress images, video, audio and PDFs"
-          readme-filepath: ./DOCKERHUB.md
+          readme-filepath: ./.pages/DOCKERHUB.md
