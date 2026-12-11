@@ -1,6 +1,6 @@
 {
   "name": "compressor",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Compress, convert and resize images, video, audio and documents with Compressor. Adds the Compressor MCP server and a skill that knows how to use it.",
   "author": {
     "name": "Compressor"
