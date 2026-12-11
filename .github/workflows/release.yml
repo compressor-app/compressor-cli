@@ -4,7 +4,8 @@ name: Release
 # Merging that PR bumps the version, updates CHANGELOG.md, creates the vX.Y.Z tag and the
 # GitHub release. The publish job then builds cmpsr for every system, attaches the archives
 # and their checksums to the release and puts the npm package (a launcher plus the binaries)
-# on npm; the Docker workflow pushes the image. The Homebrew formula in
+# on npm; the Docker workflow pushes the image and the registry job lists the version in
+# the MCP Registry. The Homebrew formula in
 # compressor-app/homebrew-tap follows the newest release by itself.
 # How to publish, and what has to be set up once: PUBLISHING.md in compressor-app/mono.
 
@@ -54,6 +55,27 @@ jobs:
           TAG: ${{ needs.release.outputs.tag_name }}
       # No token: npm trusts this workflow (trusted publishing) and adds provenance.
       - run: npm publish
+
+  # Lists this version in the MCP Registry (registry.modelcontextprotocol.io) as
+  # io.github.compressor-app/compressor, from server.json. No secret: the registry trusts
+  # this repository's identity (OIDC). The npm package must be out first, since the registry
+  # checks its mcpName.
+  registry:
+    name: MCP Registry
+    needs: [release, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.23
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get mcp-publisher
+        run: curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+      - run: ./mcp-publisher validate
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish
 
   dispatch:
     name: Start the Docker workflow

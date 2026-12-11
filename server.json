@@ -1,0 +1,43 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.compressor-app/compressor",
+  "title": "Compressor",
+  "description": "Compress, convert and resize images, video, audio and PDFs from your AI assistant.",
+  "websiteUrl": "https://compressor.app/integrations/mcp",
+  "repository": {
+    "url": "https://github.com/compressor-app/compressor-cli",
+    "source": "github"
+  },
+  "version": "1.0.1",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://mcp.compressor.app/mcp"
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@compressor-app/cli",
+      "version": "1.0.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "COMPRESSOR_API_KEY",
+          "description": "A Compressor API key. Not needed after `cmpsr login`.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
