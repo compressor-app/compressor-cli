@@ -74,6 +74,16 @@ jobs:
       - name: Get mcp-publisher
         run: curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
       - run: ./mcp-publisher validate
+      # npm answers "published" before the version can be read back, and the registry reads it.
+      - name: Wait for the version on npm
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          for i in $(seq 1 40); do
+            if curl -fsS "https://registry.npmjs.org/@compressor-app%2Fcli/$VERSION" >/dev/null 2>&1; then exit 0; fi
+            sleep 15
+          done
+          echo "Version $VERSION did not appear on npm within 10 minutes."
+          exit 1
       - run: ./mcp-publisher login github-oidc
       - run: ./mcp-publisher publish
 
