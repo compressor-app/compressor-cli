@@ -2,6 +2,8 @@
 
 [![npm](https://img.shields.io/npm/v/@compressor-app/cli.svg)](https://www.npmjs.com/package/@compressor-app/cli) [![CI](https://github.com/compressor-app/compressor-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/compressor-app/compressor-cli/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+> **Try Compressor free.** Every account starts with 200 MB of compression and full API access. No credit card needed. [Create a free account](https://app.compressor.app/signup?utm_source=github&utm_medium=readme&utm_campaign=compressor-cli)
+
 The command line for [Compressor](https://compressor.app). Compress, convert and resize images, video, audio and documents from your terminal.
 
 [Overview and recipes](https://compressor.app/integrations/cli) · [Documentation](https://compressor.app/docs/api/cli) · [SDKs](https://compressor.app/docs/api/sdks) · [API keys](https://app.compressor.app) · [Help](https://compressor.app/help)

@@ -1,5 +1,7 @@
 # cmpsr
 
+> **Try Compressor free.** Every account starts with 200 MB of compression and full API access. No credit card needed. [Create a free account](https://app.compressor.app/signup?utm_source=github&utm_medium=readme&utm_campaign=compressor-cli)
+
 The command line for [Compressor](https://compressor.app): compress, convert and resize images, video, audio and PDFs from a terminal, a script or a pipeline.
 
 The image holds one small static binary on Alpine and is built for `amd64` and `arm64`.
@@ -28,7 +30,7 @@ On Linux, add `--user "$(id -u):$(id -g)"` so that the results belong to you and
 
 ## API key
 
-`cmpsr` reads the key from `COMPRESSOR_API_KEY`. Create one at [app.compressor.app/api-keys](https://app.compressor.app/api-keys); there is a free plan.
+`cmpsr` reads the key from `COMPRESSOR_API_KEY`. Create one at [app.compressor.app/api-keys](https://app.compressor.app/api-keys). Every account includes API access, starting with 200 MB free.
 
 ## In a pipeline
 

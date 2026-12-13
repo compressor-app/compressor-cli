@@ -20,7 +20,7 @@ Check the login once: `get_account`, or `npx -y @compressor-app/cli account --js
 
 If nobody is logged in (exit code 3, or the tool says so), ask the user to run `cmpsr login` in a terminal. It opens their browser to confirm. Do not ask for an API key in the chat and do not try to log in for them. In CI or on a server the key comes from the `COMPRESSOR_API_KEY` environment variable.
 
-Every file counts against the account's monthly quota by its original size. Before a large batch, check what is left, and use `--dry-run` (`dry_run: true`) to see what would be sent.
+Every file counts against the account's quota by its original size. Before a large batch, check what is left, and use `--dry-run` (`dry_run: true`) to see what would be sent.
 
 ## Rules that keep the user's files safe
 
